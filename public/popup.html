@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dev Command Clipboard</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <div>
+          <h1>Dev Command Clipboard</h1>
+          <p id="snippetCount" class="count">0 snippets</p>
+        </div>
+        <div class="topbar-actions">
+          <button id="createFromCommandButton" class="ghost" type="button">Create from command</button>
+          <button id="newSnippetButton" class="icon-text primary" type="button" title="Create snippet">+ New</button>
+        </div>
+      </header>
+
+      <nav class="view-tabs" aria-label="Popup views">
+        <button id="mainViewButton" class="active" type="button">Main</button>
+        <button id="collectionsViewButton" type="button">Collections</button>
+        <button id="historyViewButton" type="button">History</button>
+        <button id="profilesViewButton" type="button">Profiles</button>
+        <button id="cheatsheetsViewButton" type="button">Sheets</button>
+      </nav>
+
+      <section id="statusMessage" class="status" aria-live="polite"></section>
+      <section class="security-note">Do not store real secrets, credentials or tokens.</section>
+
+      <section id="mainView">
+        <section class="palette" aria-label="Command palette">
+          <input id="paletteInput" class="search" type="search" autocomplete="off" placeholder="Command palette">
+          <div id="paletteResults" class="palette-results hidden"></div>
+        </section>
+
+        <section class="stats-grid" aria-label="Snippet stats">
+          <div><strong id="totalSnippetsStat">0</strong><span>Snippets</span></div>
+          <div><strong id="totalCategoriesStat">0</strong><span>Categories</span></div>
+          <div><strong id="favoriteSnippetsStat">0</strong><span>Favorites</span></div>
+          <div><strong id="copiedTodayStat">0</strong><span>Copied today</span></div>
+          <div><strong id="mostCopiedSnippetStat">None</strong><span>Most copied</span></div>
+        </section>
+
+        <section id="quickFavoritesSection" class="quick-favorites hidden" aria-label="Quick favorites">
+          <div class="section-head">
+            <h2>Quick Favorites</h2>
+            <button id="toggleFavoritesButton" class="ghost" type="button">Show all favorites</button>
+          </div>
+          <div id="quickFavoritesList" class="quick-favorites-list"></div>
+        </section>
+
+        <section id="recentHistorySection" class="quick-favorites hidden" aria-label="Recently copied">
+          <div class="section-head">
+            <h2>Recently copied</h2>
+          </div>
+          <div id="recentHistoryList" class="quick-favorites-list"></div>
+        </section>
+
+        <section class="controls" aria-label="Search and filters">
+          <input id="searchInput" class="search" type="search" autocomplete="off" placeholder="Search commands, tags, categories">
+          <div class="control-row">
+            <select id="categoryFilter" aria-label="Filter by category">
+              <option value="all">All categories</option>
+            </select>
+            <select id="tagFilter" aria-label="Filter by tag">
+              <option value="all">All tags</option>
+            </select>
+          </div>
+          <div class="control-row">
+            <select id="sortSelect" aria-label="Sort snippets">
+              <option value="favorites-first">Favorites first</option>
+              <option value="most-copied">Most copied</option>
+              <option value="recently-copied">Recently copied</option>
+              <option value="newest-first">Newest first</option>
+              <option value="recently-updated">Recently updated</option>
+              <option value="alphabetical">Alphabetical</option>
+            </select>
+            <label class="toggle-pill">
+              <input id="favoritesOnlyToggle" type="checkbox">
+              Favorites only
+            </label>
+          </div>
+          <div class="control-row">
+            <button id="exportButton" class="ghost" type="button">Export snippets</button>
+            <label class="ghost file-label" for="importInput">Import snippets</label>
+            <input id="importInput" class="visually-hidden" type="file" accept="application/json,.json">
+            <button id="restoreDefaultsButton" class="ghost restore-button" type="button">Restore missing defaults</button>
+          </div>
+          <div class="control-row">
+            <button id="resetDefaultsButton" class="danger reset-button" type="button">Reset to default snippets</button>
+          </div>
+        </section>
+
+        <section id="resetConfirmPanel" class="confirm-panel hidden" aria-label="Confirm reset">
+          <p>Reset snippets to the default catalog? This replaces the current saved list.</p>
+          <div class="confirm-actions">
+            <button id="cancelResetButton" class="ghost" type="button">Cancel</button>
+            <button id="confirmResetButton" class="danger" type="button">Reset</button>
+          </div>
+        </section>
+
+        <section id="snippetList" class="snippet-list" aria-label="Saved snippets"></section>
+      </section>
+
+      <section id="collectionsView" class="hidden view-panel">
+        <div class="control-row">
+          <select id="collectionSelect" aria-label="Select collection"></select>
+          <button id="newCollectionButton" class="primary" type="button">New</button>
+          <button id="deleteCollectionButton" class="danger" type="button">Delete</button>
+        </div>
+
+        <form id="collectionForm" class="compact-form">
+          <input id="collectionId" type="hidden">
+          <input id="collectionNameInput" type="text" required maxlength="80" placeholder="Collection name">
+          <textarea id="collectionDescriptionInput" rows="2" maxlength="180" placeholder="Description"></textarea>
+          <div class="editor-actions">
+            <button class="primary" type="submit">Save collection</button>
+          </div>
+        </form>
+
+        <div class="section-head">
+          <h2>Collection snippets</h2>
+        </div>
+        <section id="collectionSnippetList" class="snippet-list" aria-label="Collection snippets"></section>
+
+        <div class="section-head">
+          <h2>Add or remove snippets</h2>
+        </div>
+        <div id="collectionMembershipList" class="membership-list"></div>
+      </section>
+
+      <section id="historyView" class="hidden view-panel">
+        <div class="section-head">
+          <h2>Copy History</h2>
+          <button id="clearHistoryButton" class="danger" type="button">Clear history</button>
+        </div>
+        <section id="historyList" class="history-list" aria-label="Copy history"></section>
+      </section>
+
+      <section id="profilesView" class="hidden view-panel">
+        <div class="control-row">
+          <select id="activeProfileSelect" aria-label="Active environment profile"></select>
+          <button id="newProfileButton" class="primary" type="button">New</button>
+          <button id="deleteProfileButton" class="danger" type="button">Delete</button>
+        </div>
+
+        <form id="profileForm" class="compact-form">
+          <input id="profileId" type="hidden">
+          <input id="profileNameInput" type="text" required maxlength="60" placeholder="Profile name">
+          <textarea id="profileVariablesInput" rows="7" spellcheck="false" placeholder="baseUrl=http://localhost:8080&#10;frontendUrl=http://localhost:4200"></textarea>
+          <div class="editor-actions">
+            <button class="primary" type="submit">Save profile</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="cheatsheetsView" class="hidden view-panel">
+        <div class="control-row">
+          <select id="cheatsheetSelect" aria-label="Select cheatsheet"></select>
+        </div>
+        <section id="cheatsheetContent" class="cheatsheet-content" aria-label="Cheatsheet content"></section>
+      </section>
+
+      <section id="commandHelperPanel" class="editor hidden" aria-label="Create from command">
+        <form id="commandHelperForm">
+          <div class="editor-header">
+            <h2>Create from command</h2>
+            <button id="cancelCommandHelperButton" class="ghost icon-only" type="button" title="Close command helper">x</button>
+          </div>
+          <label>
+            Command or template
+            <textarea id="commandHelperInput" rows="8" spellcheck="false" placeholder="git status --short"></textarea>
+          </label>
+          <div class="editor-actions">
+            <button id="cancelCommandHelperFooterButton" class="ghost" type="button">Cancel</button>
+            <button class="primary" type="submit">Suggest snippet</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="editorPanel" class="editor hidden" aria-label="Snippet editor">
+        <form id="snippetForm">
+          <div class="editor-header">
+            <h2 id="formTitle">New snippet</h2>
+            <button id="cancelEditButton" class="ghost icon-only" type="button" title="Close editor">x</button>
+          </div>
+
+          <input id="snippetId" type="hidden">
+
+          <label>
+            Title
+            <input id="titleInput" type="text" required maxlength="80" placeholder="Run tests">
+          </label>
+
+          <label>
+            Content
+            <textarea id="contentInput" required rows="5" spellcheck="false" placeholder="npm test"></textarea>
+          </label>
+
+          <div class="form-grid">
+            <label>
+              Category
+              <input id="categoryInput" type="text" required maxlength="40" placeholder="npm">
+            </label>
+            <label>
+              Tags
+              <input id="tagsInput" type="text" maxlength="120" placeholder="test, node, ci">
+            </label>
+          </div>
+
+          <label>
+            Aliases
+            <input id="aliasesInput" type="text" maxlength="120" placeholder="gs, nrb, dcu">
+          </label>
+
+          <label>
+            Description
+            <textarea id="descriptionInput" rows="2" maxlength="240" placeholder="Short note"></textarea>
+          </label>
+
+          <section id="secretWarningPanel" class="secret-warning hidden"></section>
+
+          <label class="favorite-toggle">
+            <input id="favoriteInput" type="checkbox">
+            Favorite
+          </label>
+
+          <div class="editor-actions">
+            <button id="cancelEditFooterButton" class="ghost" type="button">Cancel</button>
+            <button class="primary" type="submit">Save snippet</button>
+            <button id="deleteFromFormButton" class="danger hidden" type="button">Delete</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="placeholderPanel" class="editor hidden" aria-label="Snippet placeholders">
+        <form id="placeholderForm">
+          <div class="editor-header">
+            <div>
+              <h2>Fill placeholders</h2>
+              <p id="placeholderSnippetTitle" class="count"></p>
+            </div>
+            <button id="cancelPlaceholderButton" class="ghost icon-only" type="button" title="Close placeholders">x</button>
+          </div>
+
+          <div id="placeholderFields" class="placeholder-fields"></div>
+
+          <div class="editor-actions">
+            <button id="copyRawButton" class="ghost" type="button">Copy raw</button>
+            <button id="cancelPlaceholderFooterButton" class="ghost" type="button">Cancel</button>
+            <button class="primary" type="submit">Copy filled</button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <template id="snippetTemplate">
+      <article class="snippet-card">
+        <div class="snippet-main">
+          <div class="snippet-head">
+            <h2 class="snippet-title"></h2>
+            <span class="snippet-category"></span>
+          </div>
+          <p class="snippet-description"></p>
+          <pre class="snippet-preview"></pre>
+          <div class="snippet-tags"></div>
+        </div>
+        <div class="snippet-actions">
+          <button class="favorite-button" type="button" title="Toggle favorite">Fav</button>
+          <button class="copy-button" type="button">Copy</button>
+          <button class="edit-button" type="button">Edit</button>
+          <button class="delete-button danger" type="button">Delete</button>
+        </div>
+      </article>
+    </template>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

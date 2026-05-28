@@ -1,0 +1,16 @@
+{
+  "name": "dev-command-clipboard",
+  "version": "1.0.0",
+  "description": "A personal Manifest V3 developer snippets and command clipboard extension.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "clean": "node scripts/clean.mjs",
+    "copy:public": "node scripts/copy-public.mjs",
+    "build": "npm run clean && tsc && npm run copy:public"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.326",
+    "typescript": "^5.8.3"
+  }
+}
